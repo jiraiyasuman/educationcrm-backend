@@ -1,1 +1,5 @@
+com\educationcrm_global\service\MemberProvisioningServiceTest.class
+com\educationcrm_global\payment\CoursePaymentServiceTest.class
+com\educationcrm_global\payment\PaymentRollbackIntegrationTest$TxConfig.class
+com\educationcrm_global\payment\PaymentRollbackIntegrationTest.class
 com\educationcrm_global\EducationcrmGlobalApplicationTests.class
