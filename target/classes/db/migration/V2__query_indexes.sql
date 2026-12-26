@@ -1,20 +1,3 @@
-CREATE INDEX idx_orders_user_date ON orders(user_email, date_of_purchase DESC);
-CREATE INDEX idx_orders_course ON orders(course_name);
-CREATE INDEX idx_orders_purchase_date ON orders(date_of_purchase);
-CREATE INDEX idx_employee_orders_employee ON employee_orders(employee_email);
-CREATE INDEX idx_feedback_status ON feedback(read_status);
-CREATE INDEX idx_feedback_user ON feedback(user_email);
-CREATE INDEX idx_followups_employee_date ON follow_ups(employee_email, follow_up_date);
-CREATE INDEX idx_followups_phone ON follow_ups(phone_number);
-CREATE INDEX idx_inquiry_employee_status ON inquiry(employee_email, inquiry_status);
-CREATE INDEX idx_inquiry_phone ON inquiry(phone_number);
-CREATE INDEX idx_inquiry_status ON inquiry(inquiry_status);
-CREATE INDEX idx_inquiry_type ON inquiry(inquiry_type);
-CREATE INDEX idx_inquiry_call ON inquiry(call_type);
-CREATE INDEX idx_banned_email ON banned_users(email);
-CREATE INDEX idx_audit_admin_user_created ON admin_audit_logs(admin_id, created_at DESC);
-CREATE INDEX idx_audit_student_user_created ON student_audit_logs(student_id, created_at DESC);
-CREATE INDEX idx_admin_audit_entity ON admin_audit_logs(entity_type, entity_id, created_at DESC);
-CREATE INDEX idx_student_audit_entity ON student_audit_logs(entity_type, entity_id, created_at DESC);
-CREATE INDEX idx_admin_audit_created ON admin_audit_logs(created_at);
-CREATE INDEX idx_student_audit_created ON student_audit_logs(created_at);
+version https://git-lfs.github.com/spec/v1
+oid sha256:3e2b3dbc7391b1a6ef0712666179fa592e7ff2e65848c17d3b687fa89c0f501d
+size 1440

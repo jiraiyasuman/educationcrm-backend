@@ -1,6 +1,3 @@
-Manifest-Version: 1.0
-Build-Jdk-Spec: 25
-Implementation-Title: Education CRM
-Implementation-Version: 0.0.1-SNAPSHOT
-Created-By: Maven Integration for Eclipse
-
+version https://git-lfs.github.com/spec/v1
+oid sha256:817198d9a644041d2558f25dcf7b501f8c7a73845ad02b1d933dfbffabc89bda
+size 165
