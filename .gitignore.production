@@ -1,0 +1,9 @@
+# Append to your existing .gitignore
+.env
+.env.*
+!.env.example
+secrets/
+uploads/
+target/
+*.pem
+*.key

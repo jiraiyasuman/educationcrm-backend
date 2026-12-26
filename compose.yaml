@@ -1,0 +1,140 @@
+# Canonical Compose file. Default mode: Spring Boot runs from STS on Windows.
+services:
+  # Optional: enable with --profile docker-app, only when STS is stopped.
+  app:
+    profiles: ["docker-app"]
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_PORT: 8081
+      MANAGEMENT_PORT: 9091
+      MANAGEMENT_SERVER_ADDRESS: 0.0.0.0
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_SSL: "false"
+      DB_URL: "${DOCKER_DB_URL:-}"
+      METRICS_PASSWORD: "${METRICS_PASSWORD:?Set METRICS_PASSWORD in .env}"
+      UPLOAD_DIRECTORY: /data/uploads
+      OTLP_TRACING_ENDPOINT: http://otel-collector:4318/v1/traces
+    ports:
+      - "127.0.0.1:8081:8081"
+    volumes:
+      - uploads:/data/uploads
+      - ./certificate/prod-ca-2021.crt:/run/secrets/postgres_ca.crt:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9091/actuator/health/readiness"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    networks: [backend, observability]
+    mem_limit: 1g
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 40s
+
+  redis:
+    image: redis:7.4-alpine
+    user: redis
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}"
+    command:
+      - sh
+      - -ec
+      - |
+        exec redis-server --appendonly yes --appendfsync always --maxmemory 384mb --maxmemory-policy noeviction --requirepass "$$REDIS_PASSWORD"
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: ["redis-data:/data"]
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [backend]
+    mem_limit: 768m
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    restart: unless-stopped
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=15d", "--storage.tsdb.retention.size=5GB"]
+    ports: ["127.0.0.1:9090:9090"]
+    volumes:
+      - ./monitoring/prometheus/${PROMETHEUS_CONFIG:-prometheus.yml}:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    secrets: [metrics_password]
+    networks: [observability]
+
+  blackbox:
+    image: prom/blackbox-exporter:v0.27.0
+    restart: unless-stopped
+    command: ["--config.file=/etc/blackbox/config.yml"]
+    volumes: ["./monitoring/blackbox/config.yml:/etc/blackbox/config.yml:ro"]
+    networks: [observability]
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: "${GRAFANA_ADMIN_USER:-crmadmin}"
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    ports: ["127.0.0.1:3000:3000"]
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks: [observability]
+
+  otel-collector:
+    # v0.129.0 artifacts were published under v0.129.1 instead.
+    image: otel/opentelemetry-collector-contrib:0.129.1
+    restart: unless-stopped
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    volumes: ["./monitoring/otel/config.yaml:/etc/otelcol-contrib/config.yaml:ro"]
+    ports:
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+      - "127.0.0.1:13133:13133"
+    depends_on: [tempo]
+    networks: [observability]
+    mem_limit: 256m
+
+  tempo-init:
+    image: busybox:1.37
+    user: "0:0"
+    command: ["sh", "-ec", "mkdir -p /var/tempo/wal /var/tempo/blocks && chown -R 10001:10001 /var/tempo"]
+    volumes: ["tempo-data:/var/tempo"]
+    networks: [observability]
+
+  tempo:
+    image: grafana/tempo:2.7.2
+    restart: unless-stopped
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./monitoring/tempo/config.yaml:/etc/tempo.yaml:ro
+      - tempo-data:/var/tempo
+    depends_on:
+      tempo-init:
+        condition: service_completed_successfully
+    networks: [observability]
+
+secrets:
+  metrics_password:
+    file: ./secrets/metrics_password
+networks:
+  backend: {}
+  # Bridge network (not internal) allows scraping Windows host.
+  observability: {}
+volumes:
+  uploads: {}
+  redis-data: {}
+  prometheus-data: {}
+  grafana-data: {}
+  tempo-data: {}

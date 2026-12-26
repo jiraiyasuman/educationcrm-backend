@@ -1,0 +1,174 @@
+services:
+
+  # =====================================================
+  # REDIS
+  # =====================================================
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+
+    command:
+      - sh
+      - -c
+      - 'exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"'
+
+    ports:
+      - "127.0.0.1:6379:6379"
+
+    volumes:
+      - redis-data:/data
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep PONG'
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+    networks:
+      - crm-network
+
+  # =====================================================
+  # PROMETHEUS
+  # =====================================================
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:9090:9090"
+
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=15d"
+
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+
+    secrets:
+      - metrics_password
+
+    networks:
+      - crm-network
+
+  # =====================================================
+  # TEMPO INITIALIZATION
+  # =====================================================
+  tempo-init:
+    image: busybox:1.37
+    user: "0:0"
+
+    command:
+      - sh
+      - -c
+      - "mkdir -p /var/tempo/wal /var/tempo/blocks && chown -R 10001:10001 /var/tempo"
+
+    volumes:
+      - tempo-data:/var/tempo
+
+    networks:
+      - crm-network
+
+  # =====================================================
+  # TEMPO - DISTRIBUTED TRACING
+  # =====================================================
+  tempo:
+    image: grafana/tempo:2.7.2
+    restart: unless-stopped
+
+    command:
+      - "-config.file=/etc/tempo.yml"
+
+    ports:
+      - "127.0.0.1:3200:3200"
+
+    volumes:
+      - ./monitoring/tempo.yml:/etc/tempo.yml:ro
+      - tempo-data:/var/tempo
+
+    depends_on:
+      tempo-init:
+        condition: service_completed_successfully
+
+    networks:
+      - crm-network
+
+  # =====================================================
+  # OPENTELEMETRY COLLECTOR
+  # =====================================================
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.129.0
+    restart: unless-stopped
+
+    command:
+      - "--config=/etc/otelcol-contrib/config.yml"
+
+    ports:
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+      - "127.0.0.1:13133:13133"
+
+    volumes:
+      - ./monitoring/otel-collector-config.yml:/etc/otelcol-contrib/config.yml:ro
+
+    depends_on:
+      - tempo
+
+    networks:
+      - crm-network
+
+  # =====================================================
+  # GRAFANA
+  # =====================================================
+  grafana:
+    image: grafana/grafana:12.1.0
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:3000:3000"
+
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-crmadmin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+
+    depends_on:
+      - prometheus
+      - tempo
+
+    networks:
+      - crm-network
+
+# =====================================================
+# SECRETS
+# =====================================================
+secrets:
+  metrics_password:
+    file: ./secrets/metrics_password
+
+# =====================================================
+# PERSISTENT VOLUMES
+# =====================================================
+volumes:
+  redis-data:
+  prometheus-data:
+  grafana-data:
+  tempo-data:
+
+# =====================================================
+# NETWORK
+# =====================================================
+networks:
+  crm-network:
+    driver: bridge

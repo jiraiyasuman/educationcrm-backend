@@ -1,0 +1,33 @@
+groups:
+  - name: crm
+    rules:
+      - alert: CrmTargetDown
+        expr: up{job="educationcrm"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations: {summary: "CRM metrics endpoint unavailable"}
+      - alert: CrmHighServerErrorRate
+        expr: (sum(rate(http_server_requests_seconds_count{job="educationcrm",status=~"5.."}[5m])) / clamp_min(sum(rate(http_server_requests_seconds_count{job="educationcrm"}[5m])), 0.01)) > 0.05
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "CRM HTTP error rate above 5%"}
+      - alert: CrmSlowHttp
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job="educationcrm"}[5m]))) > 1
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "CRM p95 HTTP latency above one second"}
+      - alert: CrmConnectionPoolSaturated
+        expr: hikaricp_connections_pending{job="educationcrm"} > 0
+        for: 2m
+        labels: {severity: warning}
+        annotations: {summary: "Requests waiting for database connections"}
+      - alert: CrmCacheFallback
+        expr: sum(rate(crm_cache_lookup_total{result="fallback"}[5m])) > 0
+        for: 2m
+        labels: {severity: warning}
+        annotations: {summary: "CRM cache using database fallback"}
+      - alert: CrmNotReady
+        expr: probe_success{job="crm-readiness"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations: {summary: "CRM readiness probe failing (database, Redis or app)"}

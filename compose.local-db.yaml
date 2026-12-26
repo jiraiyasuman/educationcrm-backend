@@ -1,0 +1,28 @@
+# Optional local integration stack ONLY. No TLS on the private Docker network.
+services:
+  app:
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/educationcrm?currentSchema=crm
+      DB_USERNAME: crm
+      DB_PASSWORD: "${LOCAL_DB_PASSWORD:?set LOCAL_DB_PASSWORD}"
+      MIGRATION_DB_USERNAME: crm
+      MIGRATION_DB_PASSWORD: "${LOCAL_DB_PASSWORD:?set LOCAL_DB_PASSWORD}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: educationcrm
+      POSTGRES_USER: crm
+      POSTGRES_PASSWORD: "${LOCAL_DB_PASSWORD:?set LOCAL_DB_PASSWORD}"
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U crm -d educationcrm"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [backend]
+volumes:
+  postgres-data: {}
