@@ -1,4 +1,4 @@
-# Created at 2026-12-26T19:43:37.746
+# Created at 2026-12-26T21:21:59.122
 Boot Manifest-JAR contains absolute paths in classpath 'E:\SpringProjects\launchEd global\educationcrm-backend-global\target\test-classes'
 Hint: <argLine>-Djdk.net.URLClassPath.disableClassPathURLCheck=true</argLine>
 'other' has different root
