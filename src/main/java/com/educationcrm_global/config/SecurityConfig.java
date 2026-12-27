@@ -101,6 +101,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(rules -> rules
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers(CorsUtils::isPreFlightRequest).permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/payments/razorpay/webhook").permitAll()
                 .requestMatchers(HttpMethod.POST, AuthFilter.PUBLIC_POST.toArray(String[]::new)).permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/employee/register", "/api/v1/admin/register")
                     .hasRole("ADMIN")

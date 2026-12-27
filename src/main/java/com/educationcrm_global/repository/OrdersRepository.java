@@ -15,6 +15,7 @@ public interface OrdersRepository extends JpaRepository<Orders, UUID> {
     Page<Orders> findByUserEmail(String userEmail, Pageable pageable);
     Optional<Orders> findByOrderId(String orderId);
     boolean existsByPaymentId(String paymentId);
+    boolean existsByUserEmailAndCourseName(String userEmail, String courseName);
 
     @Query(value = """
         SELECT o.date_of_purchase, c.description, c.image_url, c.name, c.updated_on

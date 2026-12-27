@@ -15,7 +15,7 @@ public class CorsConfig {
 
     @Bean("crmCorsConfigurationSource")
     CorsConfigurationSource crmCorsConfigurationSource(
-            @Value("${app.cors.allowed-origins:http://127.0.0.1:5500,http://localhost:5500}") String origins) {
+            @Value("${app.cors.allowed-origins:https://educationcrm-frontend-an3y.vercel.app,http://localhost:5500}") String origins) {
         List<String> allowed = Arrays.stream(origins.split(",")).map(String::strip)
             .filter(s -> !s.isEmpty()).distinct().toList();
         if (allowed.isEmpty()) throw new IllegalStateException("Configure at least one frontend origin");

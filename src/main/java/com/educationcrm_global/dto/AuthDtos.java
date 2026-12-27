@@ -14,6 +14,12 @@ public final class AuthDtos {
         String name, String email, String password, String phoneno, String city
     ) {}
 
+    /** Administrator-provisioned account: no password is accepted from the client. */
+    public record ProvisionMemberRequest(String name, String email, String phoneno, String city) {}
+
+    public record ProvisionMemberResponse(UUID id, String name, String email,
+                                          UserRole role, boolean emailSent) {}
+
     public record LoginRequest(String email, String password) {}
 
     public record ForgotPasswordRequest(String email) {}

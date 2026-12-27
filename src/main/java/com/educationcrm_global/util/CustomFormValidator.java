@@ -30,6 +30,16 @@ public class CustomFormValidator {
         rejectIfInvalid(errors);
     }
 
+    public void validateProvisionMember(AuthDtos.ProvisionMemberRequest request) {
+        requireRequest(request);
+        Map<String, String> errors = new LinkedHashMap<>();
+        validateName(request.name(), errors);
+        validateEmail(request.email(), errors);
+        validatePhone(request.phoneno(), errors);
+        validateCity(request.city(), errors);
+        rejectIfInvalid(errors);
+    }
+
     public void validateLogin(AuthDtos.LoginRequest request) {
         requireRequest(request);
         Map<String, String> errors = new LinkedHashMap<>();

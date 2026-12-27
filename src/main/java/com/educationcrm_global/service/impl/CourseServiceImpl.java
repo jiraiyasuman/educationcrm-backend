@@ -103,6 +103,7 @@ public class CourseServiceImpl implements CourseService {
         Orders probe = new Orders();
         probe.setCourseName(course.getName());
         if (orders.exists(Example.of(probe))) throw new ExistDataException("Cannot delete a course with orders");
+        if (courses.hasPaymentIntents(course.getId())) throw new ExistDataException("Cannot delete a course with payment records");
         courses.delete(course);
         autoSync.afterCommit(CacheRegion.CATALOG);
     }

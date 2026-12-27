@@ -10,6 +10,9 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -26,6 +29,9 @@ import java.util.Set;
 import java.util.UUID;
 
 public class AuthFilter extends OncePerRequestFilter {
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(AuthFilter.class);
 
     private final JwtDecoder decoder;
 
@@ -81,7 +87,8 @@ public class AuthFilter extends OncePerRequestFilter {
             HttpServletRequest request) {
 
         return !request.getServletPath().startsWith("/api/")
-                || "OPTIONS".equals(request.getMethod());
+                || "OPTIONS".equals(request.getMethod())
+                || ("POST".equals(request.getMethod()) && "/api/v1/payments/razorpay/webhook".equals(request.getServletPath()));
     }
 
     @Override
@@ -115,6 +122,8 @@ public class AuthFilter extends OncePerRequestFilter {
                 }
 
             } catch (RuntimeException ex) {
+
+                logger.error("Authentication IP rate-limit check failed", ex);
 
                 ApiErrors.write(
                     mapper,
@@ -303,6 +312,8 @@ public class AuthFilter extends OncePerRequestFilter {
 
             // Fail closed if Redis or database
             // validation is unavailable.
+
+            logger.error("Authentication revocation, account-status or rate-limit check failed", ex);
 
             ApiErrors.write(
                 mapper,

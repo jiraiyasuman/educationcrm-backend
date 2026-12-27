@@ -20,20 +20,21 @@ import org.springframework.security.access.AccessDeniedException;
 public class AdminAuthController {
 private static final UserRole ROLE = UserRole.ADMIN;
 private final AuthService auth;
+private final MemberProvisioningService provisioning;
 private final PasswordResetDispatcher resets;
 private final RedisSecurityStore redis;
 private final CustomFormValidator validator;
 public AdminAuthController(AuthService auth, PasswordResetDispatcher resets,
-        RedisSecurityStore redis, CustomFormValidator validator) {
-    this.auth = auth; this.resets = resets; this.redis = redis; this.validator = validator;
+        RedisSecurityStore redis, CustomFormValidator validator, MemberProvisioningService provisioning) {
+    this.auth = auth; this.resets = resets; this.redis = redis; this.validator = validator; this.provisioning = provisioning;
 }
 
 @PostMapping("/register")
 @PreAuthorize("hasRole('ADMIN')")
-public ResponseEntity<AuthDtos.AccountResponse> register(@RequestBody AuthDtos.RegisterRequest input) {
-    validator.validateRegistration(input);
+public ResponseEntity<AuthDtos.ProvisionMemberResponse> register(@RequestBody AuthDtos.ProvisionMemberRequest input) {
+    validator.validateProvisionMember(input);
     return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore())
-            .body(auth.register(ROLE,input));
+            .body(provisioning.provision(ROLE,input));
 }
 @PostMapping("/login")
 public ResponseEntity<AuthDtos.AuthResponse> login(@RequestBody AuthDtos.LoginRequest input) {
