@@ -12,6 +12,12 @@ target/
 .settings
 .springBeans
 .sts4-cache
+target/
+*.jar
+!/.mvn/wrapper/maven-wrapper.jar
+*.patch
+.env
+uploads/
 
 ### IntelliJ IDEA ###
 .idea
