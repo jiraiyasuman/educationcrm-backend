@@ -14,12 +14,14 @@ public final class ValidationConstants {
     public static final int CITY_MAX_LENGTH = 100;
     public static final int RESET_TOKEN_LENGTH = 43;
 
-    public static final String NAME_REGEX =
-        "(?=.*\\p{L})[\\p{L}\\p{M} .'’\\-]+";
+    public static final int NAME_MIN_LENGTH = 3;
+    // English letters and ordinary spaces only. No digits, punctuation or tabs.
+    public static final String ALPHABET_REGEX = " *[A-Za-z]+(?: +[A-Za-z]+)* *";
+    public static final String NAME_REGEX = ALPHABET_REGEX;
     public static final String EMAIL_REGEX =
-        "[A-Za-z0-9.!#$%&'*+/=?^_{|}~-]+@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?";
+        "[A-Za-z0-9.!#$%&'*+/=?^_{`|}~-]+@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?";
     public static final String PHONE_REGEX = "[0-9]{" + PHONE_LENGTH + "}";
-    public static final String CITY_REGEX = "[\\p{L}\\p{M}\\p{N} .,'’()\\-]*";
+    public static final String CITY_REGEX = "(?:" + ALPHABET_REGEX + "| *)";
     public static final String RESET_TOKEN_REGEX = "[A-Za-z0-9_-]{" + RESET_TOKEN_LENGTH + "}";
 
     public static final String VALIDATION_FAILED = "Request validation failed";
@@ -27,8 +29,9 @@ public final class ValidationConstants {
     public static final String INVALID_REQUEST = "Invalid or malformed request body";
 
     public static final String NAME_REQUIRED = "Name is required";
+    public static final String NAME_TOO_SHORT = "Name must contain at least 3 characters";
     public static final String NAME_TOO_LONG = "Name must not exceed 100 characters";
-    public static final String NAME_INVALID = "Name may contain letters, spaces, periods, hyphens and apostrophes";
+    public static final String NAME_INVALID = "Name must contain only English letters and spaces";
 
     public static final String EMAIL_REQUIRED = "Email is required";
     public static final String EMAIL_INVALID = "Enter a valid email address";
@@ -43,7 +46,7 @@ public final class ValidationConstants {
     public static final String PHONE_INVALID = "Phone number must contain exactly 10 digits";
 
     public static final String CITY_TOO_LONG = "City must not exceed 100 characters";
-    public static final String CITY_INVALID = "City contains invalid characters";
+    public static final String CITY_INVALID = "City must contain only English letters and spaces";
 
     public static final String RESET_TOKEN_REQUIRED = "Reset token is required";
     public static final String RESET_TOKEN_INVALID = "Invalid reset token format";

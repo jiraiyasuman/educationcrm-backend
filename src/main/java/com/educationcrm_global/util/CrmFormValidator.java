@@ -42,8 +42,10 @@ public class CrmFormValidator {
         require(input);
         Map<String,String> e = new LinkedHashMap<>();
         name(input.name(), e); phone(input.phoneno(), "phoneno", e);
-        if (input.city() != null && (input.city().length() > CITY_MAX_LENGTH || !input.city().matches(CITY_REGEX)))
-            e.put("city", CITY_INVALID);
+        if (input.city() != null) {
+            if (input.city().length() > CITY_MAX_LENGTH) e.put("city", CITY_TOO_LONG);
+            else if (!input.city().matches(CITY_REGEX)) e.put("city", CITY_INVALID);
+        }
         reject(e);
     }
     public void feedback(FeedbackInput input) {
@@ -61,7 +63,7 @@ public class CrmFormValidator {
     public void inquiry(InquiryInput input) {
         require(input); Map<String,String> e = new LinkedHashMap<>();
         phone(input.phoneNumber(), "phoneNumber", e); name(input.name(), e);
-        text(input.interestedCourse(), "interestedCourse", e);
+        reference(input.interestedCourse(), "interestedCourse", e);
         text(input.discussion(), "discussion", e);
         required(input.inquiryType(), "inquiryType", e);
         required(input.callType(), "callType", e);
@@ -78,10 +80,22 @@ public class CrmFormValidator {
         Map<String,String> e = new LinkedHashMap<>(); phone(phone, "phoneNumber", e); reject(e);
     }
     public void text(String input, String field) {
-        Map<String,String> e = new LinkedHashMap<>(); text(input, field, e); reject(e);
+        Map<String,String> e = new LinkedHashMap<>();
+        if ("orderId".equals(field)) {
+            if (input == null || input.length() > ORDER_ID_MAX || !input.matches(ORDER_ID_REGEX))
+                e.put(field, ORDER_ID_INVALID);
+        } else if (Set.of("name", "courseName", "interestedCourse").contains(field)) {
+            // Lookup of an already stored course title (including legacy titles).
+            // Creation and update bodies are validated separately by course().
+            reference(input, field, e);
+        } else {
+            text(input, field, e);
+        }
+        reject(e);
     }
     public void value(Object value, String field) {
-        if (value == null) throw new FormValidationException(Map.of(field, "Field is required"));
+        if (value == null || (value instanceof String str && str.isBlank()))
+            throw new FormValidationException(Map.of(field, "Field is required"));
     }
 
     public Pageable page(int page, int size, String sort, String direction, Set<String> allowedSorts) {
@@ -99,16 +113,23 @@ public class CrmFormValidator {
         if (input == null) throw new FormValidationException(Map.of("request", REQUEST_REQUIRED));
     }
     private static void required(Object input, String field, Map<String,String> e) {
-        if (input == null) e.put(field, "Field is required");
+        if (input == null || (input instanceof String str && str.isBlank())) e.put(field, "Field is required");
     }
     private static void text(String input, String field, Map<String,String> e) {
         if (input == null || input.isBlank()) e.put(field, "Field is required");
-        else if (input.strip().length() > TEXT_MAX) e.put(field, "Must not exceed " + TEXT_MAX + " characters");
+        else if (input.length() > TEXT_MAX) e.put(field, "Must not exceed " + TEXT_MAX + " characters");
+        else if (!input.matches(ALPHABET_REGEX)) e.put(field, TEXT_INVALID);
+    }
+    private static void reference(String input, String field, Map<String,String> e) {
+        if (input == null || input.isBlank()) e.put(field, "Field is required");
+        else if (input.length() > TEXT_MAX) e.put(field, "Must not exceed " + TEXT_MAX + " characters");
+        else if (input.codePoints().anyMatch(Character::isISOControl)) e.put(field, "Invalid reference");
     }
     private static void name(String input, Map<String,String> e) {
         if (input == null || input.isBlank()) e.put("name", NAME_REQUIRED);
-        else if (input.strip().length() > NAME_MAX_LENGTH) e.put("name", NAME_TOO_LONG);
-        else if (!input.strip().matches(NAME_REGEX)) e.put("name", NAME_INVALID);
+        else if (input.length() > NAME_MAX_LENGTH) e.put("name", NAME_TOO_LONG);
+        else if (!input.matches(NAME_REGEX)) e.put("name", NAME_INVALID);
+        else if (input.trim().length() < NAME_MIN_LENGTH) e.put("name", NAME_TOO_SHORT);
     }
     private static void phone(String input, String field, Map<String,String> e) {
         if (input == null || !input.matches(PHONE_REGEX)) e.put(field, PHONE_INVALID);

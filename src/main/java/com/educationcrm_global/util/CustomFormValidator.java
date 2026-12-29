@@ -71,6 +71,8 @@ public class CustomFormValidator {
             errors.put("name", NAME_TOO_LONG);
         } else if (!NAME.matcher(name).matches()) {
             errors.put("name", NAME_INVALID);
+        } else if (name.trim().length() < NAME_MIN_LENGTH) {
+            errors.put("name", NAME_TOO_SHORT);
         }
     }
 
